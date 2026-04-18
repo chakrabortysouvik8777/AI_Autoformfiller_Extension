@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="app-container">
+    <div id="toolbar">
+      <div class="app-title">WD 007 - AI Filler</div>
+      <div class="tool-icons">
+        <button id="btn-settings" title="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div id="filling-section">
+      <div class="profile-card">
+        <div class="profile-info" style="width: 100%;">
+          <span class="label">Your Profile Context (CV/Bio)</span>
+          <textarea id="userData" placeholder="📝 Paste your resume text here, or Drag & Drop a text file..."></textarea>
+        </div>
+      </div>
+      
+      <button class="btn-main" id="btn-fill">
+        <span class="icon">✨</span> Auto Fill with AI
+      </button>
+      <div id="status-msg" class="footer">Ready to scan...</div>
+    </div>
+  </div>
+
+  <script src="index.js"></script>
+</body>
+</html>

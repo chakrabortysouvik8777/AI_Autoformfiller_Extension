@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>WD 007 - Settings</title>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <div class="container">
+    <h2>⚙️ WD 007 Settings</h2>
+    <p class="subtitle">Configure your AI Form Assistant</p>
+    
+    <div class="card">
+      <div class="form-group">
+        <label for="apiKey">Gemini API Key</label>
+        <input type="password" id="apiKey" placeholder="Enter your Gemini API Key ">
+      </div>
+      
+      <button id="saveBtn" class="btn-primary">Save Settings</button>
+      <div id="status" class="status hidden">Settings saved successfully!</div>
+    </div>
+
+    <div class="help-card">
+      <h3>🔑 How to get a FREE API Key?</h3>
+      <ol>
+        <li>Go to <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a>.</li>
+        <li>Sign in with your Google Account.</li>
+        <li>Click on the <strong>"Create API key"</strong> button.</li>
+        <li>Copy the generated key and paste it above.</li>
+      </ol>
+    </div>
+
+  </div>
+  
+  <script src="index.js"></script>
+</body>
+</html>
