@@ -1,4 +1,4 @@
-//CALL API SEND USER REQUEST
+
 async function askAI(prompt, apiKey) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
   
@@ -25,9 +25,8 @@ async function askAI(prompt, apiKey) {
 
   return data.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
 }
-//END OF API CALL
 
-// FIND DETAILS FROM INPUT
+
 function findLabel(el) {
   let labelText = "";
   if (el.labels && el.labels.length > 0) {
@@ -38,10 +37,30 @@ function findLabel(el) {
   }
   return labelText ? labelText.trim() : "";
 }
-// END
 
-// ALERT FOR EXAM PAGES
+//  REACT/ANGULAR BYPASS FUNCTION (Ensures dynamic frameworks detect changes)
+function setNativeValue(element, value) {
+  const valueSetter = Object.getOwnPropertyDescriptor(element, 'value')?.set;
+  const prototype = Object.getPrototypeOf(element);
+  const prototypeValueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+
+  if (valueSetter && valueSetter !== prototypeValueSetter) {
+      prototypeValueSetter.call(element, value);
+  } else if (valueSetter) {
+      valueSetter.call(element, value);
+  } else {
+      element.value = value;
+  }
+  
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+  element.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+
 function showModernAlert() {
+  
+  if (document.getElementById("wd007-security-overlay")) return;
+
   const overlay = document.createElement('div');
   overlay.id = "wd007-security-overlay";
   overlay.innerHTML = `
@@ -61,19 +80,21 @@ function showModernAlert() {
     </style>
   `;
   document.body.appendChild(overlay);
-// Close button event
-  document.getElementById('wd007-close-btn').addEventListener('click', () => {
+
+  
+  overlay.querySelector('#wd007-close-btn').onclick = function() {
     overlay.remove();
-  });
+  };
 }
+
 
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "FILL_FORM") {
     
-    //  ANTI-CHEAT MECHANISM 
+    //  ANTI-CHEAT CHECK 
     const pageContext = (document.title + " " + window.location.href).toLowerCase();
     if (pageContext.includes("exam") || pageContext.includes("quiz") || pageContext.includes("mcq") || pageContext.includes("test")) {
-        showModernAlert(); //FUNCTION CALLING
+        showModernAlert(); 
         sendResponse({ success: false });
         return;
     }
@@ -89,6 +110,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         return;
       }
 
+      
       const inputs = document.querySelectorAll('input:not([type="hidden"]):not([type="password"]):not([type="submit"]), textarea, select');
       
       const fieldsToFill = {}; 
@@ -109,14 +131,18 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         if (label && (input.value.trim() === "" || input.type === 'checkbox')) {
           
           let fieldInstruction = label;
+          const labelLower = label.toLowerCase();
+          
+          
+          const isDateField = input.type === 'date' || labelLower.includes('date') || labelLower.includes('dob') || labelLower.includes('birth');
 
           if (input.tagName.toLowerCase() === 'select') {
              const options = Array.from(input.options).map(opt => opt.text).filter(t => t.trim() !== "").join(", ");
              fieldInstruction = `${label} (Choose ONE option: [${options}])`;
              inputElementsMap.set(label, { type: 'select', el: input });
           } 
-          else if (input.type === 'date') {
-             fieldInstruction = `${label} (Must be strictly in YYYY-MM-DD format)`;
+          else if (isDateField) {
+             fieldInstruction = `${label} (CRITICAL: Convert date to MM-DD-YYYY or YYYY-MM-DD. Use ONLY numeric digits like '04-20-2026'. DO NOT output any letters like 'Y' or 'M' or 'D').`;
              inputElementsMap.set(label, { type: 'text', el: input });
           }
           else if (input.type === 'checkbox') {
@@ -150,6 +176,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         return;
       }
 
+      
       const prompt = `
         You are an intelligent form autofill assistant.
         User Information:
@@ -159,11 +186,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         ${JSON.stringify(fieldsToFill, null, 2)}
         
         Task: Provide the exact text to fill into each field. 
-        CRITICAL: Output ONLY a valid JSON object. 
-        Keys must be the exact original labels.
+        CRITICAL RULES:
+        1. Output ONLY a valid JSON object. 
+        2. Keys must be the exact original labels.
+        3. For dates, IGNORE input masks like '__-__-____'. Output pure numbers (e.g., "05-01-2026").
+        
         Values must be an object with two properties:
           1. "value": Your answer. If not found, use "N/A".
-          2. "confidence": Use "high" for exact factual matches (names, dates, true/false, dropdowns). Use "low" for generated/creative text (cover letters, summaries).
+          2. "confidence": Use "high" for factual matches, "low" for generated text.
       `;
 
       try {
@@ -187,35 +217,32 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
           let valueApplied = false;
 
           if (data.type === 'checkbox') {
-              if (String(val).toLowerCase() === 'true') {
-                  data.el.checked = true;
+              if (String(val).toLowerCase() === 'true' && !data.el.checked) {
+                  data.el.click(); 
                   targetElement = data.el;
                   valueApplied = true;
               }
           } else if (data.type === 'radio') {
               const targetRadio = data.elements.find(item => item.label.toLowerCase().includes(val.toLowerCase()));
-              if (targetRadio) {
-                  targetRadio.input.checked = true;
+              if (targetRadio && !targetRadio.input.checked) {
+                  targetRadio.input.click(); 
                   targetElement = targetRadio.input;
                   valueApplied = true;
               }
           } else if (data.type === 'select') {
               const optionToSelect = Array.from(data.el.options).find(opt => opt.text.toLowerCase().includes(val.toLowerCase()) || opt.value.toLowerCase() === val.toLowerCase());
               if (optionToSelect) {
-                  data.el.value = optionToSelect.value;
+                  setNativeValue(data.el, optionToSelect.value); 
                   targetElement = data.el;
                   valueApplied = true;
               }
           } else {
-              data.el.value = val;
+              setNativeValue(data.el, val); 
               targetElement = data.el;
               valueApplied = true;
           }
           
           if (valueApplied && targetElement) {
-            targetElement.dispatchEvent(new Event('input', { bubbles: true }));
-            targetElement.dispatchEvent(new Event('change', { bubbles: true }));
-            
             if (conf === 'low') {
                 targetElement.style.border = "2px solid #f59e0b"; 
                 targetElement.style.backgroundColor = "#fffbeb";
